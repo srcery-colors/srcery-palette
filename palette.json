@@ -188,6 +188,15 @@
     "termcol": null,
     "var": "g:srcery_dim_green"
   },
+  "dim_red": {
+    "css": "--srcery-palette-dim-red",
+    "hex": "#AF0000",
+    "hsl": [0, "100%", "34%"],
+    "index": 124,
+    "rgb": [175, 0, 0],
+    "termcol": null,
+    "var": "g:srcery_dim_red"
+  },
   "orange": {
     "css": "--srcery-palette-orange",
     "hex": "#FF5F00",

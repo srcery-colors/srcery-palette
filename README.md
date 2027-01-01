@@ -48,7 +48,9 @@ Check out [🌐 srcery.sh](https://srcery.sh) and [Github](https://github.com/sr
 | ![dark_green](https://raw.githubusercontent.com/srcery-colors/srcery-assets/master/swatch/dark_green_24.jpg) | dark_green  | 22 | `#294229` | `rgb(41, 66, 41)` | `hsl(120, 23%, 21%)` |
 | ![dark_red](https://raw.githubusercontent.com/srcery-colors/srcery-assets/master/swatch/dark_red_24.jpg) | dark_red  | 88 | `#4F2321` | `rgb(79, 35, 33)` | `hsl(3, 41%, 22%)` |
 | ![dark_blue](https://raw.githubusercontent.com/srcery-colors/srcery-assets/master/swatch/dark_blue_24.jpg) | dark_blue  | 24 | `#1E5181` | `rgb(30, 81, 129)` | `hsl(209, 62%, 31%)` |
-| ![dim_green](https://raw.githubusercontent.com/srcery-colors/srcery-assets/master/swatch/dim_green_24.jpg) | dim_green  | n/a | `#2E5C2E` | `rgb(46, 92, 46)` | `hsl(119, 33%, 27%)` |
+| ![dark_yellow](https://raw.githubusercontent.com/srcery-colors/srcery-assets/master/swatch/dark_yellow_24.jpg) | dark_yellow  | 94 | `#433519` | `rgb(67, 53, 25)` | `hsl(40, 46%, 18%)` |
+| ![dim_green](https://raw.githubusercontent.com/srcery-colors/srcery-assets/master/swatch/dim_green_24.jpg) | dim_green  | 28 | `#2E5C2E` | `rgb(46, 92, 46)` | `hsl(119, 33%, 27%)` |
+| ![dim_red](https://raw.githubusercontent.com/srcery-colors/srcery-assets/master/swatch/dim_red_24.jpg) | dim_red  | 124 | `#AF0000` | `rgb(175, 0, 0)` | `hsl(0, 100%, 34%)` |
 | ![orange](https://raw.githubusercontent.com/srcery-colors/srcery-assets/master/swatch/orange_24.jpg) | orange  | 202 | `#FF5F00` | `rgb(255, 95, 0)` | `hsl(22, 100%, 50%)` |
 | ![bright_orange](https://raw.githubusercontent.com/srcery-colors/srcery-assets/master/swatch/bright_orange_24.jpg) | bright_orange  | 208 | `#FF8700` | `rgb(255, 135, 0)` | `hsl(32, 100%, 50%)` |
 | ![teal](https://raw.githubusercontent.com/srcery-colors/srcery-assets/master/swatch/teal_24.jpg) | teal  | 30 | `#008080` | `rgb(0, 128, 128)` | `hsl(180, 100%, 25%)` |
@@ -75,6 +77,11 @@ Using git:
 git clone https://github.com/srcery-colors/srcery-palette.git
 ```
 
+Using pnpm:
+```sh
+pnpm add @srcery-colors/srcery-palette
+```
+
 Using npm:
 ```sh
 npm i @srcery-colors/srcery-palette
@@ -99,11 +106,24 @@ import palette from "@srcery-colors/srcery-palette";
 console.log(palette.red.hex);
 ```
 
-The package also exports CSS variables that can be imported
+The package also ships the colors as CSS variables in `srcery.css`:
 
 ```css
-@import "@srcery-colors/srcery-palette";
-background: var(--srcery-palette-black);
+@import "@srcery-colors/srcery-palette/srcery.css";
+
+body {
+  background: var(--srcery-palette-black);
+  color: var(--srcery-palette-bright-white);
+}
 ```
+
+Without a build step, import it from a CDN instead:
+
+```css
+@import "https://cdn.jsdelivr.net/npm/@srcery-colors/srcery-palette@2/srcery.css";
+```
+
+`@2` follows the latest 2.x release. Pin a full version, such as `@2.1.1`, to
+keep the colors fixed.
 
 See `palette.json` for a full list of variable names, but it follows the same structure as demonstrated.

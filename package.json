@@ -1,9 +1,19 @@
 {
   "name": "@srcery-colors/srcery-palette",
-  "version": "2.0.0",
+  "version": "2.2.0",
   "main": "./srcery.js",
   "style": "./srcery.css",
   "description": "Srcery palette exposed as a package, used in other projects",
+  "keywords": [
+    "srcery",
+    "palette",
+    "color-palette",
+    "colors",
+    "design-tokens",
+    "css-variables",
+    "dark-theme",
+    "theme"
+  ],
   "files": [
     "srcery.js",
     "srcery.css",
@@ -13,7 +23,8 @@
   ],
   "scripts": {
     "build": "node build.mjs",
-    "prepare": "npm run build",
+    "prepare": "node build.mjs",
+    "release": "semantic-release",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
@@ -25,5 +36,23 @@
   "bugs": {
     "url": "https://github.com/srcery-colors/srcery-palette/issues"
   },
-  "homepage": "https://srcery.sh"
+  "homepage": "https://srcery.sh",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=26.13.0",
+      "onFail": "error"
+    },
+    "packageManager": {
+      "name": "pnpm",
+      "version": ">=12.0.0 <13.0.0"
+    }
+  },
+  "devDependencies": {
+    "@semantic-release/changelog": "8.0.0",
+    "@semantic-release/exec": "8.0.1",
+    "@semantic-release/git": "12.0.0",
+    "conventional-changelog-conventionalcommits": "10.4.3",
+    "semantic-release": "26.0.3"
+  }
 }

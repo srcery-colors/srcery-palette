@@ -26,7 +26,8 @@ class LightPaletteTests(unittest.TestCase):
         self.assertEqual(light.generate_palette(canonical, 4.5, fix_cterm=True,
                                                canonical_ui=metadata.get('canonical_ui', False),
                                                separated=metadata.get('separated', False),
-                                               warm_grays=metadata.get('warm_grays', False)), expected)
+                                               warm_grays=metadata.get('warm_grays', False),
+                                               soft_selection=metadata.get('soft_selection', False)), expected)
         vim = ROOT.parent / 'srcery-vim'
         if vim.exists():
             self.assertEqual(light.generate_vim((vim / 'colors/srcery.vim').read_text(), expected, True,
@@ -47,11 +48,22 @@ class LightPaletteTests(unittest.TestCase):
             self.assertNotEqual(palette[name]['index'], page['index'], name)
             previous = light.contrast(value, page['hex'])
 
+    def test_selection_is_visible_and_readable(self):
+        palette = json.loads((ROOT / 'palette-light.json').read_text())
+        for color in (lambda e: e['hex'], lambda e: light.XTERM[e['index']]):
+            page, tint, block = (color(palette[n]) for n in ('black', 'selection_tint', 'selection_block'))
+            self.assertNotEqual(tint, page)
+            self.assertGreaterEqual(light.contrast(page, block), 4.5)
+            for name, entry in palette.items():
+                if name not in light.SURFACES and name != 'gray6':
+                    self.assertGreaterEqual(light.contrast(color(entry), tint), 4.5, name)
+
     def test_options_fall_back_to_shared_names(self):
         palette = json.loads((ROOT / 'palette-light.json').read_text())
         source = ''.join(f"if !exists('g:srcery_{name}')\n  let g:srcery_{name}={default}\nendif\n"
                          f"if g:srcery_{name} == 0\nendif\n"
                          for name, default in light.OPTIONS.items())
+        source += "call s:HL('Visual', s:none, s:gray3, s:inverse)\n"
         result = light.generate_vim(source, palette)
         for name, default in light.OPTIONS.items():
             self.assertIn(f"let s:opt_{name} = get(g:, 'srcery_light_{name}', "

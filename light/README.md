@@ -34,6 +34,9 @@ These additions do not change the package's existing dark exports.
   hue and space them evenly, and brown the foreground grays. Accents darken slightly
   to keep their contrast on the deeper surfaces. All audited pairs pass. The
   analysis, images and comparisons linked here still show iteration 05.
+- [Iteration 07](iterations/07/report.html): soften Visual selection. With inverse off
+  it is a gold tint that keeps syntax colors; with inverse on it is a brown block with
+  parchment text, instead of inverting each syntax color. All audited pairs pass.
 - [Detailed analysis](ANALYSIS.md) and [current dark/light comparisons](comparison/comparison.md).
 - Each iteration also contains `report.md`, `contrast.json`,
   `palette-contrast.json`, input hashes in `metadata.json`, a palette/theme
@@ -110,10 +113,10 @@ In this workspace, activate the existing toolchain first:
 
 ```sh
 source /workspace/.srcery-setup/env.sh
-python3 /workspace/srcery-palette/tools/generate-light.py --iteration 07 --fix-ui --fix-cterm --canonical-ui --selection-underline --separated --warm-grays
+python3 /workspace/srcery-palette/tools/generate-light.py --iteration 08 --fix-ui --fix-cterm --canonical-ui --selection-underline --separated --warm-grays --soft-selection
 vint --stat /workspace/srcery-vim/colors/srcery-light.vim /workspace/srcery-vim/tests/light.vim
-python3 /workspace/srcery-palette/tools/render-light-report.py /workspace/srcery-palette/light/iterations/07
-python3 /workspace/srcery-palette/tools/compare-light.py --iteration 07
+python3 /workspace/srcery-palette/tools/render-light-report.py /workspace/srcery-palette/light/iterations/08
+python3 /workspace/srcery-palette/tools/compare-light.py --iteration 08
 python3 /workspace/srcery-palette/tools/render-light-comparison.py /workspace/srcery-palette/light/comparison
 ```
 

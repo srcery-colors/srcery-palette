@@ -22,7 +22,7 @@ TEXT_BACKGROUNDS = ('black', 'gray1', 'gray2', 'gray3', 'gray4',
                     'dark_red', 'dark_green', 'dark_blue', 'dim_green')
 SURFACES = {'black', 'hard_black', 'gray1', 'gray2', 'gray3', 'gray4',
             'gray5', 'dark_red', 'dark_green', 'dark_blue', 'dim_green',
-            'error_red', 'selection_green'}
+            'error_red', 'selection_green', 'selection_tint', 'selection_block'}
 SYNTAX = ('Boolean Character Comment Conditional Constant Decorator Define Delimiter '
           'Exception Float Function Identifier Include Keyword Label Member Number '
           'Operator PreCondit PreProc Repeat Special SpecialChar SpecialComment '
@@ -80,6 +80,19 @@ def darkest_needed(value, backgrounds, target, upper=None):
     return hex_color(colorsys.hls_to_rgb(hue, lo, saturation))
 
 
+def deepest_surface(hue, saturation, texts, target):
+    """Lowest HSL lightness on which every text color still meets target."""
+    lo, hi = .4, .97
+    for _ in range(48):
+        mid = (lo + hi) / 2
+        candidate = hex_color(colorsys.hls_to_rgb(hue, mid, saturation))
+        if min(contrast(text, candidate) for text in texts) >= target:
+            hi = mid
+        else:
+            lo = mid
+    return hex_color(colorsys.hls_to_rgb(hue, hi, saturation))
+
+
 def xterm_palette():
     cube = (0, 95, 135, 175, 215, 255)
     result = {16 + 36 * r + 6 * g + b: hex_color((rv / 255, gv / 255, bv / 255))
@@ -98,7 +111,7 @@ def nearest_xterm(value, slots=None):
 
 
 def generate_palette(canonical, target, fix_cterm=False, canonical_ui=False, separated=False,
-                     warm_grays=False):
+                     warm_grays=False, soft_selection=False):
     background = canonical['bright_white']['hex']
     hue, light, saturation = hls(background)
     colors = {'black': background, 'bright_white': canonical['black']['hex'],
@@ -174,6 +187,24 @@ def generate_palette(canonical, target, fix_cterm=False, canonical_ui=False, sep
                             'index': nearest_xterm(value), 'canonical_index': original['index'],
                             'css': '--srcery-light-' + name.replace('_', '-'),
                             'var': 'g:srcery_light_' + name, 'source_entry': source}
+    if soft_selection:
+        page = result['black']
+        texts = [e for n, e in result.items() if n not in SURFACES and n != 'gray6']
+        # Gold keeps syntax colors readable; the brown block replaces inverting each of them.
+        tint = deepest_surface(hls(canonical['yellow']['hex'])[0], .85, [e['hex'] for e in texts], target + .05)
+        hue, light, _ = hls(canonical['bright_black']['hex'])
+        block = darkest_needed(hex_color(colorsys.hls_to_rgb(hue, light, .26)), [page['hex']], target + .2)
+        for name, source, value, partners in (
+                ('selection_tint', 'yellow', tint, [XTERM[e['index']] for e in texts]),
+                ('selection_block', 'bright_black', block, [XTERM[page['index']]])):
+            hue, lightness, saturation = hls(value)
+            slots = [i for i, v in XTERM.items() if i != page['index']
+                     and min(contrast(v, other) for other in partners) >= target]
+            result[name] = {**canonical[source], 'hex': value, 'rgb': [round(c * 255) for c in rgb(value)],
+                            'hsl': [round(hue * 360, 2), f'{saturation * 100:.2f}%', f'{lightness * 100:.2f}%'],
+                            'index': nearest_xterm(value, slots), 'canonical_index': canonical[source]['index'],
+                            'css': '--srcery-light-' + name.replace('_', '-'),
+                            'var': 'g:srcery_light_' + name, 'source_entry': source}
     return result
 
 
@@ -225,7 +256,9 @@ def generate_vim(source, palette, fix_ui=False, canonical_ui=False, selection_un
                             lambda m: m[1] + 's:' + color, result)
     if canonical_ui:
         definitions = ['" Canonical colors for UI surfaces; syntax foregrounds stay separate.']
-        for name in ('error_red', 'selection_green'):
+        for name in ('error_red', 'selection_green', 'selection_tint', 'selection_block'):
+            if name not in palette:
+                continue
             entry = palette[name]
             definitions += [f"if !exists('g:srcery_light_{name}')",
                             f"  let g:srcery_light_{name}='{entry['hex']}'", 'endif',
@@ -240,6 +273,13 @@ def generate_vim(source, palette, fix_ui=False, canonical_ui=False, selection_un
         if selection_underline:
             result = result.replace("call s:HL('PmenuSel', s:bright_white, s:selection_green)",
                                     "call s:HL('PmenuSel', s:bright_white, s:selection_green, s:underline)")
+    if 'selection_tint' in palette:
+        visual = "call s:HL('Visual', s:none, s:gray3, s:inverse)"
+        if result.count(visual) != 1:
+            raise ValueError('expected one inverse Visual definition in the Vim source')
+        result = result.replace(visual, '\n'.join((
+            'if s:opt_inverse == 0', "  call s:HL('Visual', s:none, s:selection_tint)",
+            'else', "  call s:HL('Visual', s:black, s:selection_block)", 'endif')))
     return result
 
 
@@ -338,7 +378,7 @@ def audit(palette, editor_data, target):
                           'ratio': contrast(selected_fg, selected_bg) if underline else contrast(selected_bg, menu_bg),
                           'target': 3.})
             for name in SYNTAX:
-                for surface in TEXT_BACKGROUNDS[1:]:
+                for surface in (*TEXT_BACKGROUNDS[1:], *(n for n in ('selection_tint',) if n in palette)):
                     bg = colors[surface] if mode == 'gui' else str(palette[surface]['index'])
                     fg, bg = effective(groups[name], groups, mode == 'cterm', bg)
                     pairs.append({'editor': editor, 'mode': mode, 'group': name,
@@ -512,6 +552,7 @@ def main():
     parser.add_argument('--selection-underline', action='store_true', help='Add a high-contrast state cue while retaining canonical popup green')
     parser.add_argument('--separated', action='store_true', help='Retain source-dependent accent spacing and lighten secondary surfaces')
     parser.add_argument('--warm-grays', action='store_true', help='Give gray surfaces and text the warm hue of the page')
+    parser.add_argument('--soft-selection', action='store_true', help='Use a gold tint, or a brown block with inverse on, for Visual')
     args = parser.parse_args()
     if not re.fullmatch(r'[a-zA-Z0-9_-]+', args.iteration):
         parser.error('iteration must be a simple directory name')
@@ -524,7 +565,7 @@ def main():
     canonical = json.loads(canonical_path.read_text())
     source = source_path.read_text()
     palette = generate_palette(canonical, args.target, args.fix_cterm, args.canonical_ui, args.separated,
-                               args.warm_grays)
+                               args.warm_grays, args.soft_selection)
     dump_json(ROOT / 'palette-light.json', palette)
     dump_json(output / 'palette.json', palette)
     theme = generate_vim(source, palette, args.fix_ui, args.canonical_ui, args.selection_underline)
@@ -539,7 +580,8 @@ def main():
                 'visual_review': 'pending', 'syntax_remapping': False,
                 'ui_fixes': UI_FIXES if args.fix_ui else {}, 'cterm_constrained': args.fix_cterm,
                 'canonical_ui': args.canonical_ui, 'selection_underline': args.selection_underline,
-                'separated': args.separated, 'warm_grays': args.warm_grays}
+                'separated': args.separated, 'warm_grays': args.warm_grays,
+                'soft_selection': args.soft_selection}
     if args.canonical_ui:
         metadata['ui_fixes'] = {**metadata['ui_fixes'], 'Error': 'bright_white',
                                 'ErrorMsg': 'bright_white', 'PmenuSel': 'bright_white'}

@@ -17,9 +17,9 @@ These additions do not change the package's existing dark exports.
 - [Iteration 02](iterations/02/report.html): retain all RGB colors, apply seven
   necessary foreground corrections, and select xterm approximations meeting
   the target. No audited GUI or fixed 256-color pair is below its target.
-- [Current palette image](iterations/09/palette.png),
-  [syntax specimens](iterations/09/syntax.png), and
-  [UI specimens](iterations/09/ui.png).
+- [Current palette image](iterations/10/palette.png),
+  [syntax specimens](iterations/10/syntax.png), and
+  [UI specimens](iterations/10/ui.png).
 - [Iteration 03](iterations/03/report.html): retain the thirty RGB entries and add
   exact canonical error-red and popup-green surface roles, with explicit dark text.
   Its original text audit passes, but a subsequent selection-state check finds
@@ -42,6 +42,9 @@ These additions do not change the package's existing dark exports.
 - [Iteration 09](iterations/09/report.html): add opt-in backgrounds behind strings, constants
   and comments. They are off by default, and existing light colors are unchanged. All
   audited pairs pass.
+- [Iteration 10](iterations/10/report.html): follow the compacted dark theme. Diagnostics color
+  the underline instead of the code, and Vim's terminal status line uses the theme's colors.
+  The palette is unchanged. All audited pairs pass.
 - [Detailed analysis](ANALYSIS.md) and [current dark/light comparisons](comparison/comparison.md).
 - Each iteration also contains `report.md`, `contrast.json`,
   `palette-contrast.json`, input hashes in `metadata.json`, a palette/theme
@@ -119,10 +122,10 @@ overrides require a fresh contrast audit.
 From the root of this repository, with a `srcery-vim` checkout beside it:
 
 ```sh
-python3 tools/generate-light.py --iteration 10 --fix-ui --fix-cterm --canonical-ui --selection-underline --separated --warm-grays --soft-selection --syntax-backgrounds
+python3 tools/generate-light.py --iteration 11 --fix-ui --fix-cterm --canonical-ui --selection-underline --separated --warm-grays --soft-selection --syntax-backgrounds
 vint --stat ../srcery-vim/colors/srcery-light.vim ../srcery-vim/tests/light.vim
-python3 tools/render-light-report.py light/iterations/10
-python3 tools/compare-light.py --iteration 10
+python3 tools/render-light-report.py light/iterations/11
+python3 tools/compare-light.py --iteration 11
 python3 tools/render-light-comparison.py light/comparison
 ```
 

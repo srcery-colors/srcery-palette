@@ -76,27 +76,34 @@ class LightPaletteTests(unittest.TestCase):
 
     def test_options_fall_back_to_shared_names(self):
         palette = json.loads((ROOT / 'palette-light.json').read_text())
-        source = ''.join(f"if !exists('g:srcery_{name}')\n  let g:srcery_{name}={default}\nendif\n"
-                         f"if g:srcery_{name} == 0\nendif\n"
-                         for name, default in light.OPTIONS.items())
+        options = {name: default for name, default in light.OPTIONS.items() if name != 'guisp_fallback'}
+        block = ''.join(f"      \\ 'srcery_{name}': {default},\n" for name, default in options.items())
+        source = ("let g:srcery_background = get(g:, 'srcery_background', g:srcery_black)\n"
+                  "let g:srcery_background_cterm = get(g:, 'srcery_background_cterm', "
+                  "g:srcery_background ==? 'NONE' ? 'NONE' : 0)\n"
+                  f"call extend(g:, {{\n{block}      \\ }}, 'keep')\n"
+                  "if !exists('g:srcery_guisp_fallback')\n"
+                  "      \\ || index(['fg', 'bg'], g:srcery_guisp_fallback) == -1\n"
+                  "  let g:srcery_guisp_fallback='NONE'\nendif\n")
+        source += ''.join(f"let s:{name} = g:srcery_{name} ? '{name},' : ''\n" for name in light.OPTIONS)
         source += "call s:HL('Visual', s:none, s:gray3, s:inverse)\n"
-        source += ("if !exists('g:srcery_background')\n  let g:srcery_background=g:srcery_black\nendif\n\n"
-                   "if !exists('g:srcery_background_cterm')\n"
-                   "  let g:srcery_background_cterm = g:srcery_background ==? 'NONE' ? 'NONE' : 0\nendif\n"
-                   "let s:background = [g:srcery_background, g:srcery_background_cterm]\n"
+        source += ("let s:background = [g:srcery_background, g:srcery_background_cterm]\n"
                    '\n" vim: set sw=2 :\n')
         result = light.generate_vim(source, palette)
         for name, default in light.OPTIONS.items():
             self.assertIn(f"let s:opt_{name} = get(g:, 'srcery_light_{name}', "
                           f"get(g:, 'srcery_{name}', {default}))", result)
-            self.assertIn(f'if s:opt_{name} == 0', result)
+            self.assertIn(f'let s:{name} = s:opt_{name} ?', result)
         # Saving a resolved option would hide later changes to the shared one.
         self.assertNotIn('let g:srcery_light_', result)
         self.assertIn('let s:background = [s:opt_background, s:opt_background_cterm]', result)
         # A terminal slot of 0 would give the light theme a black page.
         self.assertIn(f"? 'NONE' : {palette['black']['index']})\n", result)
         with self.assertRaisesRegex(ValueError, 'new_color'):
-            light.generate_vim(source + "let g:srcery_new_color='#123456'\n", palette)
+            light.generate_vim(source + "call extend(g:, {'srcery_new_color': '#123456'}, 'keep')\n", palette)
+        # A changed default would otherwise differ silently between the themes.
+        with self.assertRaisesRegex(ValueError, 'block of options'):
+            light.generate_vim(source.replace("'srcery_bold': 1", "'srcery_bold': 0"), palette)
         with self.assertRaises(ValueError):
             light.generate_vim('', palette)
 

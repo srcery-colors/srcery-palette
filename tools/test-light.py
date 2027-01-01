@@ -34,6 +34,21 @@ class LightPaletteTests(unittest.TestCase):
                              (vim / 'colors/srcery-light.vim').read_text())
             self.assertEqual(expected, json.loads((vim / 'tests/light-palette.json').read_text()))
 
+    def test_options_fall_back_to_shared_names(self):
+        palette = json.loads((ROOT / 'palette-light.json').read_text())
+        source = ''.join(f"if !exists('g:srcery_{name}')\n  let g:srcery_{name}={default}\nendif\n"
+                         f"if g:srcery_{name} == 0\nendif\n"
+                         for name, default in light.OPTIONS.items())
+        result = light.generate_vim(source, palette)
+        for name, default in light.OPTIONS.items():
+            self.assertIn(f"let s:opt_{name} = get(g:, 'srcery_light_{name}', "
+                          f"get(g:, 'srcery_{name}', {default}))", result)
+            self.assertIn(f'if s:opt_{name} == 0', result)
+        # Saving a resolved option would hide later changes to the shared one.
+        self.assertNotIn('let g:srcery_light_', result)
+        with self.assertRaises(ValueError):
+            light.generate_vim('', palette)
+
     def test_audit_and_accent_hue_constraints(self):
         metadata = json.loads((ROOT / 'light/latest.json').read_text())
         result = json.loads((ROOT / 'light/iterations' / metadata['iteration'] / 'contrast.json').read_text())

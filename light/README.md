@@ -94,9 +94,11 @@ set termguicolors
 colorscheme srcery-light
 ```
 
-Overrides and options use `g:srcery_light_*`, isolated from `g:srcery_*`, so
-switching between themes does not contaminate either set of defaults. Set an
-override before loading the theme; overrides require a fresh contrast audit.
+Color overrides use `g:srcery_light_*`, isolated from `g:srcery_*`, so switching
+between themes does not contaminate either palette. Options such as
+`g:srcery_inverse` apply to both themes; set `g:srcery_light_inverse` to override
+one for the light theme only. Set either before loading the theme; color
+overrides require a fresh contrast audit.
 
 ## Reproduce an iteration
 

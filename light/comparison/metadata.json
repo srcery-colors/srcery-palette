@@ -1,0 +1,7 @@
+{
+  "dark_source_sha256": "3e25832d5ea99a3eee8e94daae1e5906a4d71137e8657d4f6e11bb319973920e",
+  "light_iteration": "08",
+  "method": "headless editor syntax IDs, identical source fixtures",
+  "tree_sitter_parser": false,
+  "visual_review": "implementation review completed; user appearance review remains open"
+}

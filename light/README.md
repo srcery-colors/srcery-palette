@@ -37,6 +37,9 @@ These additions do not change the package's existing dark exports.
 - [Iteration 07](iterations/07/report.html): soften Visual selection. With inverse off
   it is a gold tint that keeps syntax colors; with inverse on it is a brown block with
   parchment text, instead of inverting each syntax color. All audited pairs pass.
+- [Iteration 08](iterations/08/report.html): follow the current dark theme. Add light
+  versions of `dark_yellow` and `dim_red`, and pick up its mini.nvim, quick-scope, diff
+  and strikethrough groups. Share transparency with the dark theme. Existing light colors are unchanged. All audited pairs pass.
 - [Detailed analysis](ANALYSIS.md) and [current dark/light comparisons](comparison/comparison.md).
 - Each iteration also contains `report.md`, `contrast.json`,
   `palette-contrast.json`, input hashes in `metadata.json`, a palette/theme
@@ -59,7 +62,7 @@ surfaces. Comments retain the canonical warm brown hue.
 
 Gray surfaces take the parchment background's hue at 60% saturation, stepping down
 in even contrast from it: a less saturated gray looks blue beside the page. Dark
-red/green/blue and dim green become light diff tints of their canonical hues
+red/green/blue/yellow and dim red/green become light diff tints of their canonical hues
 and saturations. These are role adaptations rather than accent redesigns.
 
 WCAG relative luminance uses the sRGB transfer function and the 0.04045
@@ -104,7 +107,8 @@ colorscheme srcery-light
 Color overrides use `g:srcery_light_*`, isolated from `g:srcery_*`, so switching
 between themes does not contaminate either palette. Options such as
 `g:srcery_inverse` apply to both themes; set `g:srcery_light_inverse` to override
-one for the light theme only. Set either before loading the theme; color
+one for the light theme only. Transparency (`g:srcery_background = 'NONE'`) is shared
+too, but other dark background colors are not. Set either before loading the theme; color
 overrides require a fresh contrast audit.
 
 ## Reproduce an iteration
@@ -113,10 +117,10 @@ In this workspace, activate the existing toolchain first:
 
 ```sh
 source /workspace/.srcery-setup/env.sh
-python3 /workspace/srcery-palette/tools/generate-light.py --iteration 08 --fix-ui --fix-cterm --canonical-ui --selection-underline --separated --warm-grays --soft-selection
+python3 /workspace/srcery-palette/tools/generate-light.py --iteration 09 --fix-ui --fix-cterm --canonical-ui --selection-underline --separated --warm-grays --soft-selection
 vint --stat /workspace/srcery-vim/colors/srcery-light.vim /workspace/srcery-vim/tests/light.vim
-python3 /workspace/srcery-palette/tools/render-light-report.py /workspace/srcery-palette/light/iterations/08
-python3 /workspace/srcery-palette/tools/compare-light.py --iteration 08
+python3 /workspace/srcery-palette/tools/render-light-report.py /workspace/srcery-palette/light/iterations/09
+python3 /workspace/srcery-palette/tools/compare-light.py --iteration 09
 python3 /workspace/srcery-palette/tools/render-light-comparison.py /workspace/srcery-palette/light/comparison
 ```
 

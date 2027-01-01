@@ -48,6 +48,13 @@ class LightPaletteTests(unittest.TestCase):
             self.assertNotEqual(palette[name]['index'], page['index'], name)
             previous = light.contrast(value, page['hex'])
 
+    def test_every_canonical_color_has_a_light_version(self):
+        canonical = json.loads((ROOT / 'palette.json').read_text())
+        palette = json.loads((ROOT / 'palette-light.json').read_text())
+        self.assertEqual(set(canonical) - set(palette), set())
+        for name in ('dark_yellow', 'dim_red'):
+            self.assertGreater(light.contrast(palette['bright_white']['hex'], palette[name]['hex']), 10, name)
+
     def test_selection_is_visible_and_readable(self):
         palette = json.loads((ROOT / 'palette-light.json').read_text())
         for color in (lambda e: e['hex'], lambda e: light.XTERM[e['index']]):
@@ -64,6 +71,10 @@ class LightPaletteTests(unittest.TestCase):
                          f"if g:srcery_{name} == 0\nendif\n"
                          for name, default in light.OPTIONS.items())
         source += "call s:HL('Visual', s:none, s:gray3, s:inverse)\n"
+        source += ("if !exists('g:srcery_background')\n  let g:srcery_background=g:srcery_black\nendif\n\n"
+                   "if !exists('g:srcery_background_cterm')\n"
+                   "  let g:srcery_background_cterm = g:srcery_background ==? 'NONE' ? 'NONE' : 0\nendif\n"
+                   "let s:background = [g:srcery_background, g:srcery_background_cterm]\n")
         result = light.generate_vim(source, palette)
         for name, default in light.OPTIONS.items():
             self.assertIn(f"let s:opt_{name} = get(g:, 'srcery_light_{name}', "
@@ -71,6 +82,11 @@ class LightPaletteTests(unittest.TestCase):
             self.assertIn(f'if s:opt_{name} == 0', result)
         # Saving a resolved option would hide later changes to the shared one.
         self.assertNotIn('let g:srcery_light_', result)
+        self.assertIn('let s:background = [s:opt_background, s:opt_background_cterm]', result)
+        # A terminal slot of 0 would give the light theme a black page.
+        self.assertIn(f"? 'NONE' : {palette['black']['index']})\n", result)
+        with self.assertRaisesRegex(ValueError, 'new_color'):
+            light.generate_vim(source + "let g:srcery_new_color='#123456'\n", palette)
         with self.assertRaises(ValueError):
             light.generate_vim('', palette)
 

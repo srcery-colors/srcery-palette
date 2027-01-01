@@ -19,9 +19,9 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 TEXT_BACKGROUNDS = ('black', 'gray1', 'gray2', 'gray3', 'gray4',
-                    'dark_red', 'dark_green', 'dark_blue', 'dim_green')
+                    'dark_red', 'dark_green', 'dark_blue', 'dark_yellow', 'dim_green', 'dim_red')
 SURFACES = {'black', 'hard_black', 'gray1', 'gray2', 'gray3', 'gray4',
-            'gray5', 'dark_red', 'dark_green', 'dark_blue', 'dim_green',
+            'gray5', 'dark_red', 'dark_green', 'dark_blue', 'dark_yellow', 'dim_green', 'dim_red',
             'error_red', 'selection_green', 'selection_tint', 'selection_block'}
 SYNTAX = ('Boolean Character Comment Conditional Constant Decorator Define Delimiter '
           'Exception Float Function Identifier Include Keyword Label Member Number '
@@ -128,7 +128,7 @@ def generate_palette(canonical, target, fix_cterm=False, canonical_ui=False, sep
             seed = hex_color(colorsys.hls_to_rgb(hue, light, .60))
             colors[name] = darkest_needed(seed, [background], ratio)
     for name, lightness in (('dark_red', .88), ('dark_green', .88),
-                            ('dark_blue', .88), ('dim_green', .85)):
+                            ('dark_blue', .88), ('dark_yellow', .88), ('dim_green', .85), ('dim_red', .85)):
         hue, _, saturation = hls(canonical[name]['hex'])
         colors[name] = hex_color(colorsys.hls_to_rgb(hue, max(lightness, .92) if separated else lightness, saturation))
     backgrounds = [colors[n] for n in TEXT_BACKGROUNDS]
@@ -240,8 +240,23 @@ def generate_vim(source, palette, fix_ui=False, canonical_ui=False, selection_un
         # Base colors also use fixed xterm fallbacks, independent of terminal ANSI settings.
         result = re.sub(rf'(let s:{name}\s*= \[g:srcery_light_{name},\s*)\d+(\])',
                         lambda m: m[1] + str(entry['index']) + m[2], result)
-    result = result.replace('g:srcery_light_background_cterm=0',
-                            f"g:srcery_light_background_cterm={palette['black']['index']}")
+    # Share transparency with the dark theme, but not its background color.
+    background = '\n'.join((
+        "let s:opt_background = get(g:, 'srcery_light_background',",
+        "      \\ get(g:, 'srcery_background', '') ==? 'NONE' ? 'NONE' : g:srcery_light_black)",
+        "let s:opt_background_cterm = get(g:, 'srcery_light_background_cterm',",
+        f"      \\ s:opt_background ==? 'NONE' ? 'NONE' : {palette['black']['index']})"))
+    result, count = re.subn(r"if !exists\('g:srcery_light_background'\)\n.*\nendif\n\n"
+                            r"if !exists\('g:srcery_light_background_cterm'\)\n.* : 0\nendif",
+                            lambda m: background, result)
+    if count != 1:
+        raise ValueError(f'expected one background default in the Vim source, found {count}')
+    result = re.sub(r'g:srcery_light_background(_cterm)?\b', r's:opt_background\1', result)
+    # A color missing from the palette would keep its dark value.
+    unknown = {name.removesuffix('_cterm') for name in
+               re.findall(r"let g:srcery_light_(\w+)=(?:'#|\d)", result)} - set(palette)
+    if unknown:
+        raise ValueError(f'colors without a light version: {", ".join(sorted(unknown))}')
     # Hard-coded rainbow plugin defaults must also come from the canonical palette.
     result = re.sub(r"\['blue',\s*'#2C78BF'\], \['202',\s*'#FF5F00'\],\n"
                     r"\s*\\ \['red',\s*'#EF2F27'\], \['magenta',\s*'#E02C6D'\]",
@@ -280,6 +295,8 @@ def generate_vim(source, palette, fix_ui=False, canonical_ui=False, selection_un
         result = result.replace(visual, '\n'.join((
             'if s:opt_inverse == 0', "  call s:HL('Visual', s:none, s:selection_tint)",
             'else', "  call s:HL('Visual', s:black, s:selection_block)", 'endif')))
+        # gray5 is too faint here to mark the current row of a picker.
+        result = re.sub(r"(call s:HL\('MiniPickMatchCurrent', s:none, )s:gray5", r'\1s:selection_tint', result)
     return result
 
 
@@ -468,7 +485,7 @@ def reports(output, canonical, palette, data, audit_result, metadata):
         old = ('Seven foreground-only corrections for conflicting roles. No syntax color families '
                'or links changed. Error/ErrorMsg use light text on red; borders and the inactive cursor '
                'use bright_black; black pager text uses bright_white.')
-        md = [line.replace(old, 'Eight UI/error definitions differ from the dark reference. '
+        md = [line.replace(old, 'Selected UI/error definitions differ from the dark reference. '
                            'Error/ErrorMsg use canonical red surfaces and dark text; PmenuSel uses '
                            'canonical bright green and dark text without inverse; border/cursor/pager '
                            'fixes are retained. Syntax color families and links are unchanged.') for line in md]
@@ -535,7 +552,7 @@ def reports(output, canonical, palette, data, audit_result, metadata):
         content += '<p>Canonical UI roles: Error/ErrorMsg background #EF2F27; PmenuSel background #98BC37. Dark text makes both readable. Popup selection uses an explicit pair rather than inverse syntax colors.</p>'
     note = 'Seven necessary foreground corrections resolve shared UI/error roles. Syntax families and links are preserved.' if metadata['ui_fixes'] else 'The pure mapping-preserving candidate exposes shared-role conflicts; minimal adjustments are listed below.'
     if metadata.get('canonical_ui'):
-        note = 'Canonical red/green UI backgrounds are kept exact. Eight UI/error definitions are adjusted; syntax families and all links are preserved.'
+        note = 'Canonical red/green UI backgrounds are kept exact. Selected UI/error definitions are adjusted; syntax families and all links are preserved.'
     content += '<h2>Below-target pairs</h2><p>' + note + ' GUI and fixed xterm results are audited separately. Enable termguicolors to see the exact reviewed hues.</p><div class="failures"><table><thead><tr><th>Mode</th><th>Group / context</th><th>FG</th><th>BG</th><th>Ratio / target</th><th>Minimal adjustment</th></tr></thead><tbody>' + ''.join(fail_rows) + '</tbody></table></div>'
     content += '<script>document.querySelector("#surface").onchange=e=>{document.querySelectorAll("article").forEach(a=>a.style.background=e.target.value)}</script></html>'
     (output / 'report.html').write_text(content)

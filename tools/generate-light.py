@@ -31,6 +31,13 @@ UI_FIXES = {'Error': 'black', 'ErrorMsg': 'black', 'PmenuBorder': 'bright_black'
             'FloatBorder': 'bright_black', 'TermCursorNC': 'bright_black',
             'NvimPagerFG_black_BG_': 'bright_white', 'NvimPagerFG_black_BG__bold': 'bright_white'}
 
+# Contrast of each warm gray surface against the page; even steps keep the UI layers distinct.
+WARM_GRAYS = {'gray1': 1.08, 'gray2': 1.13, 'gray3': 1.19, 'gray4': 1.25, 'gray5': 1.31}
+# xterm has no light earth tones: nearest matches look pink or green, so stay on its gray ramp.
+XTERM_GRAYS = range(232, 256)
+# Darker surfaces would push the fixed accents to near-black and lose their hue.
+XTERM_SURFACES = range(253, 256)
+
 # Behavior options and their defaults; unlike colors, these are shared with the dark theme.
 OPTIONS = {'bold': '1', 'italic': '1', 'undercurl': '1', 'underline': '1', 'strikethrough': '1',
            'inverse': '1', 'guisp_fallback': "'NONE'", 'normal_float': '0'}
@@ -85,12 +92,13 @@ def xterm_palette():
 XTERM = xterm_palette()
 
 
-def nearest_xterm(value):
+def nearest_xterm(value, slots=None):
     # Avoid configurable ANSI slots 0..15. The fallback has its own contrast audit.
-    return min(XTERM, key=lambda i: sum((a - b) ** 2 for a, b in zip(rgb(value), rgb(XTERM[i]))))
+    return min(slots or XTERM, key=lambda i: sum((a - b) ** 2 for a, b in zip(rgb(value), rgb(XTERM[i]))))
 
 
-def generate_palette(canonical, target, fix_cterm=False, canonical_ui=False, separated=False):
+def generate_palette(canonical, target, fix_cterm=False, canonical_ui=False, separated=False,
+                     warm_grays=False):
     background = canonical['bright_white']['hex']
     hue, light, saturation = hls(background)
     colors = {'black': background, 'bright_white': canonical['black']['hex'],
@@ -100,6 +108,12 @@ def generate_palette(canonical, target, fix_cterm=False, canonical_ui=False, sep
         hue = hls(canonical[f'gray{i}']['hex'])[0]
         colors[f'gray{i}'] = hex_color(colorsys.hls_to_rgb(
             hue, light - i * (.009 if separated else .023), hls(canonical['white']['hex'])[2]))
+    if warm_grays:
+        # A gray less saturated than the page looks blue beside it, so follow the page's hue.
+        hue = hls(background)[0]
+        for name, ratio in WARM_GRAYS.items():
+            seed = hex_color(colorsys.hls_to_rgb(hue, light, .60))
+            colors[name] = darkest_needed(seed, [background], ratio)
     for name, lightness in (('dark_red', .88), ('dark_green', .88),
                             ('dark_blue', .88), ('dim_green', .85)):
         hue, _, saturation = hls(canonical[name]['hex'])
@@ -119,7 +133,12 @@ def generate_palette(canonical, target, fix_cterm=False, canonical_ui=False, sep
                 goal += 1.4
             if name == 'teal':
                 goal += 1.4  # Canonical teal is the deeper member of the cyan family.
-        colors[name] = darkest_needed(entry['hex'], backgrounds, goal,
+        value = entry['hex']
+        if warm_grays and name in ('gray6', 'bright_black'):
+            # Foreground grays take the brown hue of bright black, slightly more saturated.
+            hue, light, _ = hls(canonical['bright_black']['hex'])
+            value = hex_color(colorsys.hls_to_rgb(hue, light, .22 if name == 'gray6' else .26))
+        colors[name] = darkest_needed(value, backgrounds, goal,
                                       upper=.9 if name == 'gray6' else None)
     result = {}
     for name, entry in canonical.items():
@@ -131,6 +150,9 @@ def generate_palette(canonical, target, fix_cterm=False, canonical_ui=False, sep
                         'canonical_index': entry['index'],
                         'css': entry['css'].replace('--srcery-palette-', '--srcery-light-'),
                         'var': entry['var'].replace('g:srcery_', 'g:srcery_light_')}
+    if warm_grays:
+        for name in WARM_GRAYS:
+            result[name]['index'] = nearest_xterm(result[name]['hex'], XTERM_SURFACES)
     if fix_cterm:
         backgrounds = [XTERM[result[n]['index']] for n in TEXT_BACKGROUNDS]
         for name, entry in result.items():
@@ -138,7 +160,8 @@ def generate_palette(canonical, target, fix_cterm=False, canonical_ui=False, sep
                 continue
             goal = 3.05 if name == 'gray6' else target + .05
             candidates = [i for i, value in XTERM.items()
-                          if min(contrast(value, bg) for bg in backgrounds) >= goal]
+                          if min(contrast(value, bg) for bg in backgrounds) >= goal
+                          and (i in XTERM_GRAYS or not (warm_grays and name == 'gray6'))]
             entry['index'] = min(candidates, key=lambda i: sum(
                 (a - b) ** 2 for a, b in zip(rgb(entry['hex']), rgb(XTERM[i]))))
     if canonical_ui:
@@ -488,6 +511,7 @@ def main():
     parser.add_argument('--canonical-ui', action='store_true', help='Keep canonical red/green in dedicated error/popup surface roles')
     parser.add_argument('--selection-underline', action='store_true', help='Add a high-contrast state cue while retaining canonical popup green')
     parser.add_argument('--separated', action='store_true', help='Retain source-dependent accent spacing and lighten secondary surfaces')
+    parser.add_argument('--warm-grays', action='store_true', help='Give gray surfaces and text the warm hue of the page')
     args = parser.parse_args()
     if not re.fullmatch(r'[a-zA-Z0-9_-]+', args.iteration):
         parser.error('iteration must be a simple directory name')
@@ -499,7 +523,8 @@ def main():
     source_path = args.vim_root / 'colors/srcery.vim'
     canonical = json.loads(canonical_path.read_text())
     source = source_path.read_text()
-    palette = generate_palette(canonical, args.target, args.fix_cterm, args.canonical_ui, args.separated)
+    palette = generate_palette(canonical, args.target, args.fix_cterm, args.canonical_ui, args.separated,
+                               args.warm_grays)
     dump_json(ROOT / 'palette-light.json', palette)
     dump_json(output / 'palette.json', palette)
     theme = generate_vim(source, palette, args.fix_ui, args.canonical_ui, args.selection_underline)
@@ -514,7 +539,7 @@ def main():
                 'visual_review': 'pending', 'syntax_remapping': False,
                 'ui_fixes': UI_FIXES if args.fix_ui else {}, 'cterm_constrained': args.fix_cterm,
                 'canonical_ui': args.canonical_ui, 'selection_underline': args.selection_underline,
-                'separated': args.separated}
+                'separated': args.separated, 'warm_grays': args.warm_grays}
     if args.canonical_ui:
         metadata['ui_fixes'] = {**metadata['ui_fixes'], 'Error': 'bright_white',
                                 'ErrorMsg': 'bright_white', 'PmenuSel': 'bright_white'}

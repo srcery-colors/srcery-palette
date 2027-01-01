@@ -30,6 +30,10 @@ These additions do not change the package's existing dark exports.
 - [Iteration 05](iterations/05/report.html): retain the main background and exact UI
   fills, widen accent lightness spacing, lighten secondary surfaces, and expand
   the overview to large solid swatches. All audited pairs pass.
+- [Iteration 06](iterations/06/report.html): warm the gray surfaces to the page's
+  hue and space them evenly, and brown the foreground grays. Accents darken slightly
+  to keep their contrast on the deeper surfaces. All audited pairs pass. The
+  analysis, images and comparisons linked here still show iteration 05.
 - [Detailed analysis](ANALYSIS.md) and [current dark/light comparisons](comparison/comparison.md).
 - Each iteration also contains `report.md`, `contrast.json`,
   `palette-contrast.json`, input hashes in `metadata.json`, a palette/theme
@@ -50,8 +54,8 @@ rounding causes less than one degree of hue drift for chromatic accents.
 Bright accents use a darker contrast target to remain distinct on light
 surfaces. Comments retain the canonical warm brown hue.
 
-Gray surfaces retain their canonical warm hues and use canonical white's
-saturation, stepping down in lightness from the parchment background. Dark
+Gray surfaces take the parchment background's hue at 60% saturation, stepping down
+in even contrast from it: a less saturated gray looks blue beside the page. Dark
 red/green/blue and dim green become light diff tints of their canonical hues
 and saturations. These are role adaptations rather than accent redesigns.
 
@@ -106,10 +110,10 @@ In this workspace, activate the existing toolchain first:
 
 ```sh
 source /workspace/.srcery-setup/env.sh
-python3 /workspace/srcery-palette/tools/generate-light.py --iteration 06 --fix-ui --fix-cterm --canonical-ui --selection-underline --separated
+python3 /workspace/srcery-palette/tools/generate-light.py --iteration 07 --fix-ui --fix-cterm --canonical-ui --selection-underline --separated --warm-grays
 vint --stat /workspace/srcery-vim/colors/srcery-light.vim /workspace/srcery-vim/tests/light.vim
-python3 /workspace/srcery-palette/tools/render-light-report.py /workspace/srcery-palette/light/iterations/06
-python3 /workspace/srcery-palette/tools/compare-light.py --iteration 06
+python3 /workspace/srcery-palette/tools/render-light-report.py /workspace/srcery-palette/light/iterations/07
+python3 /workspace/srcery-palette/tools/compare-light.py --iteration 07
 python3 /workspace/srcery-palette/tools/render-light-comparison.py /workspace/srcery-palette/light/comparison
 ```
 

@@ -25,7 +25,8 @@ class LightPaletteTests(unittest.TestCase):
         metadata = json.loads((ROOT / 'light/latest.json').read_text())
         self.assertEqual(light.generate_palette(canonical, 4.5, fix_cterm=True,
                                                canonical_ui=metadata.get('canonical_ui', False),
-                                               separated=metadata.get('separated', False)), expected)
+                                               separated=metadata.get('separated', False),
+                                               warm_grays=metadata.get('warm_grays', False)), expected)
         vim = ROOT.parent / 'srcery-vim'
         if vim.exists():
             self.assertEqual(light.generate_vim((vim / 'colors/srcery.vim').read_text(), expected, True,
@@ -33,6 +34,18 @@ class LightPaletteTests(unittest.TestCase):
                                                metadata.get('selection_underline', False)),
                              (vim / 'colors/srcery-light.vim').read_text())
             self.assertEqual(expected, json.loads((vim / 'tests/light-palette.json').read_text()))
+
+    def test_gray_surfaces_are_as_warm_as_the_page(self):
+        palette = json.loads((ROOT / 'palette-light.json').read_text())
+        page = palette['black']
+        previous = 1
+        for name, ratio in light.WARM_GRAYS.items():
+            value = palette[name]['hex']
+            self.assertLess(abs(light.hls(value)[0] - light.hls(page['hex'])[0]) * 360, 3, name)
+            self.assertGreaterEqual(light.hls(value)[2], .55, name)
+            self.assertGreater(light.contrast(value, page['hex']), previous, name)
+            self.assertNotEqual(palette[name]['index'], page['index'], name)
+            previous = light.contrast(value, page['hex'])
 
     def test_options_fall_back_to_shared_names(self):
         palette = json.loads((ROOT / 'palette-light.json').read_text())

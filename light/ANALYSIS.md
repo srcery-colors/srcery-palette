@@ -197,7 +197,7 @@ Generation and contrast checks use standard-library Python plus Vim and Neovim. 
 
 ## Validation and visual review
 
-Both headless editors load the theme, check GUI/cterm mappings, switch dark/light/dark, exercise options and color overrides, verify terminal exports and parse Python, Rust, TypeScript and Markdown fixtures. The eight Python tests pass for reference WCAG calculations, deterministic generation, gray warmth, complete color coverage, selection contrast, syntax backgrounds, shared options and the recorded audit/hue constraints. Vint passes the generated theme and Vim test scripts. Browser rendering checks specimen counts and the interactive surface selector. Native popup capture asserts the actual RGB fills, text and underline.
+Both headless editors load the theme, check GUI/cterm mappings, switch dark/light/dark, exercise options and color overrides, verify terminal exports and parse Python, Rust, TypeScript and Markdown fixtures. The ten Python tests pass for reference WCAG calculations, deterministic generation, gray warmth, complete color coverage, terminal color markings, package contents, selection contrast, syntax backgrounds, shared options and the recorded audit/hue constraints. Vint passes the generated theme and Vim test scripts. Browser rendering checks specimen counts and the interactive surface selector. Native popup capture asserts the actual RGB fills, text and underline.
 
 The regenerated comparison images, iteration report and native popup/Error capture were visually inspected for iteration 08. This is an implementation visual review, not an assertion of final approval. The linked PRs remain drafts for appearance review.
 

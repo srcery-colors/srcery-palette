@@ -68,6 +68,7 @@ Check out [🌐 srcery.sh](https://srcery.sh) and [Github](https://github.com/sr
 A proposed light palette uses canonical Srcery hue families on `#FCE8C3`.
 See [the light candidate](light/README.md), [detailed analysis](light/ANALYSIS.md)
 and [current dark/light comparisons](light/comparison/comparison.md).
+The package includes it as `palette-light.json` and `srcery-light.css`.
 The existing dark palette and package exports remain the default.
 
 ## Installation

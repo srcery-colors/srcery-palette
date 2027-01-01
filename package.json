@@ -18,6 +18,8 @@
     "srcery.js",
     "srcery.css",
     "palette.json",
+    "palette-light.json",
+    "srcery-light.css",
     "README.md",
     "LICENSE"
   ],

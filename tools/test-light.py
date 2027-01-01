@@ -56,6 +56,16 @@ class LightPaletteTests(unittest.TestCase):
         for name in ('dark_yellow', 'dim_red'):
             self.assertGreater(light.contrast(palette['bright_white']['hex'], palette[name]['hex']), 10, name)
 
+    def test_only_the_base_colors_are_terminal_colors(self):
+        names = [{name for name, entry in json.loads((ROOT / file).read_text()).items() if entry['termcol']}
+                 for file in ('palette.json', 'palette-light.json')]
+        self.assertEqual(names[0], names[1])
+        self.assertEqual(len(names[1]), 16)
+
+    def test_package_includes_the_light_files(self):
+        files = json.loads((ROOT / 'package.json').read_text())['files']
+        self.assertLessEqual({'palette-light.json', 'srcery-light.css'}, set(files))
+
     def test_selection_is_visible_and_readable(self):
         palette = json.loads((ROOT / 'palette-light.json').read_text())
         for color in (lambda e: e['hex'], lambda e: light.XTERM[e['index']]):

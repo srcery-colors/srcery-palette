@@ -237,6 +237,9 @@ def generate_palette(canonical, target, fix_cterm=False, canonical_ui=False, sep
                             'css': '--srcery-light-' + name.replace('_', '-'),
                             'var': 'g:srcery_light_' + name, 'source_entry': source}
             taken.add(result[name]['index'])
+    for entry in result.values():
+        if 'source_entry' in entry:
+            entry['termcol'] = None  # Derived from a base color, but not one of the 16 itself.
     return result
 
 

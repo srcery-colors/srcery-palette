@@ -27,7 +27,8 @@ class LightPaletteTests(unittest.TestCase):
                                                canonical_ui=metadata.get('canonical_ui', False),
                                                separated=metadata.get('separated', False),
                                                warm_grays=metadata.get('warm_grays', False),
-                                               soft_selection=metadata.get('soft_selection', False)), expected)
+                                               soft_selection=metadata.get('soft_selection', False),
+                                               syntax_backgrounds=metadata.get('syntax_backgrounds', False)), expected)
         vim = ROOT.parent / 'srcery-vim'
         if vim.exists():
             self.assertEqual(light.generate_vim((vim / 'colors/srcery.vim').read_text(), expected, True,
@@ -65,6 +66,14 @@ class LightPaletteTests(unittest.TestCase):
                 if name not in light.SURFACES and name != 'gray6':
                     self.assertGreaterEqual(light.contrast(color(entry), tint), 4.5, name)
 
+    def test_syntax_backgrounds_are_distinct_and_readable(self):
+        palette = json.loads((ROOT / 'palette-light.json').read_text())
+        for color in (lambda e: e['hex'], lambda e: light.XTERM[e['index']]):
+            surfaces = [color(palette[n]) for n in ('black', 'selection_tint', *light.SYNTAX_TINTS)]
+            self.assertEqual(len(set(surfaces)), len(surfaces))
+            for group, (text, tint, _) in light.TINTED_SYNTAX.items():
+                self.assertGreaterEqual(light.contrast(color(palette[text]), color(palette[tint])), 4.5, group)
+
     def test_options_fall_back_to_shared_names(self):
         palette = json.loads((ROOT / 'palette-light.json').read_text())
         source = ''.join(f"if !exists('g:srcery_{name}')\n  let g:srcery_{name}={default}\nendif\n"
@@ -74,7 +83,8 @@ class LightPaletteTests(unittest.TestCase):
         source += ("if !exists('g:srcery_background')\n  let g:srcery_background=g:srcery_black\nendif\n\n"
                    "if !exists('g:srcery_background_cterm')\n"
                    "  let g:srcery_background_cterm = g:srcery_background ==? 'NONE' ? 'NONE' : 0\nendif\n"
-                   "let s:background = [g:srcery_background, g:srcery_background_cterm]\n")
+                   "let s:background = [g:srcery_background, g:srcery_background_cterm]\n"
+                   '\n" vim: set sw=2 :\n')
         result = light.generate_vim(source, palette)
         for name, default in light.OPTIONS.items():
             self.assertIn(f"let s:opt_{name} = get(g:, 'srcery_light_{name}', "

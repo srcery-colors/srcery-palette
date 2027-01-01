@@ -17,9 +17,9 @@ These additions do not change the package's existing dark exports.
 - [Iteration 02](iterations/02/report.html): retain all RGB colors, apply seven
   necessary foreground corrections, and select xterm approximations meeting
   the target. No audited GUI or fixed 256-color pair is below its target.
-- [Current palette image](iterations/08/palette.png),
-  [syntax specimens](iterations/08/syntax.png), and
-  [UI specimens](iterations/08/ui.png).
+- [Current palette image](iterations/09/palette.png),
+  [syntax specimens](iterations/09/syntax.png), and
+  [UI specimens](iterations/09/ui.png).
 - [Iteration 03](iterations/03/report.html): retain the thirty RGB entries and add
   exact canonical error-red and popup-green surface roles, with explicit dark text.
   Its original text audit passes, but a subsequent selection-state check finds
@@ -39,6 +39,9 @@ These additions do not change the package's existing dark exports.
 - [Iteration 08](iterations/08/report.html): follow the current dark theme. Add light
   versions of `dark_yellow` and `dim_red`, and pick up its mini.nvim, quick-scope, diff
   and strikethrough groups. Share transparency with the dark theme. Existing light colors are unchanged. All audited pairs pass.
+- [Iteration 09](iterations/09/report.html): add opt-in backgrounds behind strings, constants
+  and comments. They are off by default, and existing light colors are unchanged. All
+  audited pairs pass.
 - [Detailed analysis](ANALYSIS.md) and [current dark/light comparisons](comparison/comparison.md).
 - Each iteration also contains `report.md`, `contrast.json`,
   `palette-contrast.json`, input hashes in `metadata.json`, a palette/theme
@@ -107,7 +110,8 @@ Color overrides use `g:srcery_light_*`, isolated from `g:srcery_*`, so switching
 between themes does not contaminate either palette. Options such as
 `g:srcery_inverse` apply to both themes; set `g:srcery_light_inverse` to override
 one for the light theme only. Transparency (`g:srcery_background = 'NONE'`) is shared
-too, but other dark background colors are not. Set either before loading the theme; color
+too, but other dark background colors are not. `g:srcery_light_syntax_background = 1` adds
+backgrounds behind strings, constants and comments. Set either before loading the theme; color
 overrides require a fresh contrast audit.
 
 ## Reproduce an iteration
@@ -116,10 +120,10 @@ In this workspace, activate the existing toolchain first:
 
 ```sh
 source /workspace/.srcery-setup/env.sh
-python3 /workspace/srcery-palette/tools/generate-light.py --iteration 09 --fix-ui --fix-cterm --canonical-ui --selection-underline --separated --warm-grays --soft-selection
+python3 /workspace/srcery-palette/tools/generate-light.py --iteration 10 --fix-ui --fix-cterm --canonical-ui --selection-underline --separated --warm-grays --soft-selection --syntax-backgrounds
 vint --stat /workspace/srcery-vim/colors/srcery-light.vim /workspace/srcery-vim/tests/light.vim
-python3 /workspace/srcery-palette/tools/render-light-report.py /workspace/srcery-palette/light/iterations/09
-python3 /workspace/srcery-palette/tools/compare-light.py --iteration 09
+python3 /workspace/srcery-palette/tools/render-light-report.py /workspace/srcery-palette/light/iterations/10
+python3 /workspace/srcery-palette/tools/compare-light.py --iteration 10
 python3 /workspace/srcery-palette/tools/render-light-comparison.py /workspace/srcery-palette/light/comparison
 ```
 

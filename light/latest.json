@@ -1,5 +1,5 @@
 {
-  "iteration": "08",
+  "iteration": "09",
   "background": "#FCE8C3",
   "target": 4.5,
   "canonical_sha256": "c5a484f79961f4d18a6b805a1bfabbc9b58abc78306c18b928cb3a172be4723a",
@@ -21,5 +21,6 @@
   "selection_underline": true,
   "separated": true,
   "warm_grays": true,
-  "soft_selection": true
+  "soft_selection": true,
+  "syntax_backgrounds": true
 }

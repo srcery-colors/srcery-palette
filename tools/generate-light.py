@@ -22,7 +22,8 @@ TEXT_BACKGROUNDS = ('black', 'gray1', 'gray2', 'gray3', 'gray4',
                     'dark_red', 'dark_green', 'dark_blue', 'dark_yellow', 'dim_green', 'dim_red')
 SURFACES = {'black', 'hard_black', 'gray1', 'gray2', 'gray3', 'gray4',
             'gray5', 'dark_red', 'dark_green', 'dark_blue', 'dark_yellow', 'dim_green', 'dim_red',
-            'error_red', 'selection_green', 'selection_tint', 'selection_block'}
+            'error_red', 'selection_green', 'selection_tint', 'selection_block',
+            'string_tint', 'constant_tint', 'comment_tint'}
 SYNTAX = ('Boolean Character Comment Conditional Constant Decorator Define Delimiter '
           'Exception Float Function Identifier Include Keyword Label Member Number '
           'Operator PreCondit PreProc Repeat Special SpecialChar SpecialComment '
@@ -37,6 +38,21 @@ WARM_GRAYS = {'gray1': 1.08, 'gray2': 1.13, 'gray3': 1.19, 'gray4': 1.25, 'gray5
 XTERM_GRAYS = range(232, 256)
 # Darker surfaces would push the fixed accents to near-black and lose their hue.
 XTERM_SURFACES = range(253, 256)
+
+# Opt-in backgrounds behind code: canonical hue, saturation, and contrast against the page.
+SYNTAX_TINTS = {'string_tint': ('bright_green', .55, 1.14), 'constant_tint': ('bright_magenta', .85, 1.16),
+                'comment_tint': ('bright_yellow', .95, 1.10)}
+# Group: text color, background and emphasis while syntax backgrounds are on.
+TINTED_SYNTAX = {'String': ('bright_white', 'string_tint', ''), 'Character': ('bright_white', 'string_tint', ''),
+                 'SpecialChar': ('yellow', 'string_tint', ''),
+                 'Constant': ('bright_white', 'constant_tint', ''), 'Number': ('bright_white', 'constant_tint', ''),
+                 'Float': ('bright_white', 'constant_tint', ''), 'Boolean': ('bright_white', 'constant_tint', ''),
+                 'Comment': ('bright_white', 'comment_tint', 's:italic'),
+                 'SpecialComment': ('bright_white', 'comment_tint', 's:italic'),
+                 'Todo': ('bright_orange', 'comment_tint', 's:bold . s:italic')}
+# These borrow a syntax color without being a literal or comment, so they stay untinted.
+UNTINTED = {'String': ('yamlPlainScalar', 'StartifyPath'), 'Constant': ('CmpItemKindConstant',),
+            'Comment': ('NERDTreeHelp', 'StartifyBracket', 'StartifySpecial')}
 
 # Behavior options and their defaults; unlike colors, these are shared with the dark theme.
 OPTIONS = {'bold': '1', 'italic': '1', 'undercurl': '1', 'underline': '1', 'strikethrough': '1',
@@ -111,7 +127,7 @@ def nearest_xterm(value, slots=None):
 
 
 def generate_palette(canonical, target, fix_cterm=False, canonical_ui=False, separated=False,
-                     warm_grays=False, soft_selection=False):
+                     warm_grays=False, soft_selection=False, syntax_backgrounds=False):
     background = canonical['bright_white']['hex']
     hue, light, saturation = hls(background)
     colors = {'black': background, 'bright_white': canonical['black']['hex'],
@@ -205,6 +221,22 @@ def generate_palette(canonical, target, fix_cterm=False, canonical_ui=False, sep
                             'index': nearest_xterm(value, slots), 'canonical_index': canonical[source]['index'],
                             'css': '--srcery-light-' + name.replace('_', '-'),
                             'var': 'g:srcery_light_' + name, 'source_entry': source}
+    if syntax_backgrounds:
+        page = result['black']
+        taken = {page['index'], result['selection_tint']['index']} if soft_selection else {page['index']}
+        for name, (source, saturation, ratio) in SYNTAX_TINTS.items():
+            seed = hex_color(colorsys.hls_to_rgb(hls(canonical[source]['hex'])[0], .95, saturation))
+            value = darkest_needed(seed, [page['hex']], ratio)
+            texts = {text for text, tint, _ in TINTED_SYNTAX.values() if tint == name}
+            slots = [i for i, v in XTERM.items() if i not in taken
+                     and min(contrast(v, XTERM[result[t]['index']]) for t in texts) >= target]
+            hue, lightness, saturation = hls(value)
+            result[name] = {**canonical[source], 'hex': value, 'rgb': [round(c * 255) for c in rgb(value)],
+                            'hsl': [round(hue * 360, 2), f'{saturation * 100:.2f}%', f'{lightness * 100:.2f}%'],
+                            'index': nearest_xterm(value, slots), 'canonical_index': canonical[source]['index'],
+                            'css': '--srcery-light-' + name.replace('_', '-'),
+                            'var': 'g:srcery_light_' + name, 'source_entry': source}
+            taken.add(result[name]['index'])
     return result
 
 
@@ -223,6 +255,24 @@ def share_options(result):
             raise ValueError(f'expected one definition of g:srcery_{name} in the Vim source, found {count}')
         result = re.sub(rf'{light}\b', f's:opt_{name}', result)
     return result
+
+
+def syntax_background_block():
+    """Redefine code groups at the end of the theme, after their usual definitions and links."""
+    plain = {'String': ('bright_green', ''), 'Constant': ('bright_magenta', ''), 'Comment': ('bright_black', 's:italic')}
+    lines = ['" Syntax backgrounds: {{{', '" ' + '-' * 77, '',
+             "if get(g:, 'srcery_light_syntax_background', 0)"]
+    for group, (text, tint, emphasis) in TINTED_SYNTAX.items():
+        lines.append(f"  call s:HL('{group}', s:{text}, s:{tint}{', ' + emphasis if emphasis else ''})")
+    lines += ['', '  " These use a syntax color but are not literals or comments.']
+    for group, (text, emphasis) in plain.items():
+        lines.append(f"  call s:HL('SrceryPlain{group}', s:{text}{', s:none, ' + emphasis if emphasis else ''})")
+        lines += [f'  hi! link {name} SrceryPlain{group}' for name in UNTINTED[group]]
+    lines += ["  if has('nvim')", '    " Unused code should fade, not stand out.',
+              '    hi! link DiagnosticUnnecessary SrceryPlainComment', '    hi! link Dimmed SrceryPlainComment', '  endif',
+              "  if has('nvim-0.8')", '    " Tree-sitter reports every plain YAML value as a string.',
+              '    hi! link @string.yaml SrceryPlainString', '  endif', 'endif', '', '" }}}', '']
+    return '\n'.join(lines)
 
 
 def generate_vim(source, palette, fix_ui=False, canonical_ui=False, selection_underline=False):
@@ -271,7 +321,7 @@ def generate_vim(source, palette, fix_ui=False, canonical_ui=False, selection_un
                             lambda m: m[1] + 's:' + color, result)
     if canonical_ui:
         definitions = ['" Canonical colors for UI surfaces; syntax foregrounds stay separate.']
-        for name in ('error_red', 'selection_green', 'selection_tint', 'selection_block'):
+        for name in ('error_red', 'selection_green', 'selection_tint', 'selection_block', *SYNTAX_TINTS):
             if name not in palette:
                 continue
             entry = palette[name]
@@ -297,6 +347,11 @@ def generate_vim(source, palette, fix_ui=False, canonical_ui=False, selection_un
             'else', "  call s:HL('Visual', s:black, s:selection_block)", 'endif')))
         # gray5 is too faint here to mark the current row of a picker.
         result = re.sub(r"(call s:HL\('MiniPickMatchCurrent', s:none, )s:gray5", r'\1s:selection_tint', result)
+    if 'string_tint' in palette:
+        modeline = '\n" vim: set '
+        if result.count(modeline) != 1:
+            raise ValueError('expected one modeline at the end of the Vim source')
+        result = result.replace(modeline, '\n' + syntax_background_block() + modeline)
     return result
 
 
@@ -401,6 +456,11 @@ def audit(palette, editor_data, target):
                     pairs.append({'editor': editor, 'mode': mode, 'group': name,
                                   'context': surface, 'fg': fg, 'bg': bg,
                                   'ratio': contrast(fg, bg), 'target': target})
+            # Opt-in syntax backgrounds are off in the captures, so audit their definitions.
+            for name, (text, tint, _) in TINTED_SYNTAX.items() if 'string_tint' in palette else ():
+                fg, bg = (palette[n]['hex'] if mode == 'gui' else XTERM[palette[n]['index']] for n in (text, tint))
+                pairs.append({'editor': editor, 'mode': mode, 'group': name, 'context': tint,
+                              'fg': fg, 'bg': bg, 'ratio': contrast(fg, bg), 'target': target})
             # Inverse overlays exchange the inherited syntax foreground and overlay background.
             for overlay in ('Visual', 'PmenuSel', 'CurSearch', 'IncSearch'):
                 for name in SYNTAX:
@@ -570,6 +630,7 @@ def main():
     parser.add_argument('--separated', action='store_true', help='Retain source-dependent accent spacing and lighten secondary surfaces')
     parser.add_argument('--warm-grays', action='store_true', help='Give gray surfaces and text the warm hue of the page')
     parser.add_argument('--soft-selection', action='store_true', help='Use a gold tint, or a brown block with inverse on, for Visual')
+    parser.add_argument('--syntax-backgrounds', action='store_true', help='Add opt-in backgrounds for strings, constants and comments')
     args = parser.parse_args()
     if not re.fullmatch(r'[a-zA-Z0-9_-]+', args.iteration):
         parser.error('iteration must be a simple directory name')
@@ -582,7 +643,7 @@ def main():
     canonical = json.loads(canonical_path.read_text())
     source = source_path.read_text()
     palette = generate_palette(canonical, args.target, args.fix_cterm, args.canonical_ui, args.separated,
-                               args.warm_grays, args.soft_selection)
+                               args.warm_grays, args.soft_selection, args.syntax_backgrounds)
     dump_json(ROOT / 'palette-light.json', palette)
     dump_json(output / 'palette.json', palette)
     theme = generate_vim(source, palette, args.fix_ui, args.canonical_ui, args.selection_underline)
@@ -598,7 +659,7 @@ def main():
                 'ui_fixes': UI_FIXES if args.fix_ui else {}, 'cterm_constrained': args.fix_cterm,
                 'canonical_ui': args.canonical_ui, 'selection_underline': args.selection_underline,
                 'separated': args.separated, 'warm_grays': args.warm_grays,
-                'soft_selection': args.soft_selection}
+                'soft_selection': args.soft_selection, 'syntax_backgrounds': args.syntax_backgrounds}
     if args.canonical_ui:
         metadata['ui_fixes'] = {**metadata['ui_fixes'], 'Error': 'bright_white',
                                 'ErrorMsg': 'bright_white', 'PmenuSel': 'bright_white'}

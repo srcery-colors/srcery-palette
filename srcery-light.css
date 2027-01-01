@@ -35,4 +35,7 @@
   --srcery-light-selection-green: #98BC37;
   --srcery-light-selection-tint: #F3C768;
   --srcery-light-selection-block: #7C6249;
+  --srcery-light-string-tint: #D1E3A3;
+  --srcery-light-constant-tint: #FBCEDD;
+  --srcery-light-comment-tint: #FBDD95;
 }

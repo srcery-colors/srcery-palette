@@ -1,6 +1,6 @@
-# Srcery Light: iteration 08, rationale and measured results
+# Srcery Light: iteration 09, rationale and measured results
 
-Iteration 08 keeps the `#FCE8C3` background and the exact canonical red and green UI fills from iteration 05. Since then the grays have been warmed to the page's hue, Visual selection has been softened, and the theme follows the current dark `srcery.vim`. The source of color identity remains `srcery-palette/palette.json`. All 233 explicit highlight links and all syntax palette relationships are preserved. Ten UI definitions differ from the dark reference.
+Iteration 08 keeps the `#FCE8C3` background and the exact canonical red and green UI fills from iteration 05. Since then the grays have been warmed to the page's hue, Visual selection has been softened, and the theme follows the current dark `srcery.vim`. The source of color identity remains `srcery-palette/palette.json`. All 233 explicit highlight links and all syntax palette relationships are preserved. Ten UI definitions differ from the dark reference. Iteration 09 adds optional syntax backgrounds and changes no existing color, so the comparison images from iteration 08 still apply.
 
 These changes respond to three observations about iteration 05: the grays looked blue beside the parchment, Visual selection inverted every syntax color into a patchwork of dark blocks, and the documented `g:srcery_inverse` option had no effect in the light theme. Passing the contrast audit supports readability of the recorded pairs; it does not establish a subjective preference or universal visual distinguishability.
 
@@ -109,6 +109,20 @@ With inverse on, which is the default, selected text is parchment on one brown b
 
 With `g:srcery_inverse = 0` the selection is a gold tint, `#F3C768`, that keeps the syntax colors. It is as deep as it can be while every text color still reaches 4.5:1; the closest is magenta at 4.5661:1. The tint is only 1.3255:1 against the page, so it relies on hue more than lightness. The current match in mini.pick uses the same tint.
 
+## Optional syntax backgrounds
+
+With `g:srcery_light_syntax_background = 1`, strings, constants and comments get near-black text on a light background. Dark text colors have few distinct hues on parchment; a background can show the color while the text keeps high contrast. The option is off by default because long comments and docstrings become large colored blocks.
+
+| Entry | Color | On parchment | #121110 text on it | 256-color slot |
+|---|---|---:|---:|---:|
+| string_tint | #D1E3A3 | 1.15 | 13.68 | 187 |
+| constant_tint | #FBCEDD | 1.17 | 13.45 | 224 |
+| comment_tint | #FBDD95 | 1.10 | 14.26 | 222 |
+
+Escape sequences and TODO markers keep their text color on these backgrounds; the lowest is 5.9043:1 in truecolor and 4.5554:1 in 256 colors. The audit checks the definitions, and the editor tests check that both editors apply them.
+
+Plain YAML values, unused code and some plugin interfaces borrow a syntax color without being a literal or comment, so they stay untinted. Selection and diff backgrounds replace the tints. The cursor line does too in Vim, but not in Neovim. Coverage follows each syntax file: Python's `True` and `None` are not tinted, for example, because Vim's Python syntax file links them to the function color.
+
 ## Options shared with the dark theme
 
 `g:srcery_inverse`, `g:srcery_bold` and the other behavior options apply to both themes. A `g:srcery_light_*` value overrides one for the light theme only. Transparency, `g:srcery_background = 'NONE'`, is shared too; other dark background colors are ignored. Color overrides stay separate.
@@ -133,7 +147,7 @@ Other inverse attributes are retained. Rainbow defaults use generated entries in
 
 For each sRGB channel, the calculation uses `c / 12.92` for `c ≤ 0.04045`, otherwise `((c + 0.055) / 1.055)^2.4`. Relative luminance is `0.2126R + 0.7152G + 0.0722B`. Contrast is `(lighter + 0.05) / (darker + 0.05)`. Ratios are compared before display rounding. Reference tests cover black/white 21:1, identical colors 1:1, green on black, and colors immediately around the 4.5 threshold.
 
-There are **3,438 recorded editor/context/mode pairs**, including both Vim and Neovim, truecolor and fixed xterm modes. Every text pair reaches 4.5:1; every audited indicator, decoration or state cue reaches 3:1. There are **zero below-target audited pairs**. Repeated editor/mode/context records are not 3,438 unique color combinations.
+There are **3,478 recorded editor/context/mode pairs**, including both Vim and Neovim, truecolor and fixed xterm modes. Every text pair reaches 4.5:1; every audited indicator, decoration or state cue reaches 3:1. There are **zero below-target audited pairs**. Repeated editor/mode/context records are not 3,478 unique color combinations.
 
 | Mode | Target | Minimum | Group / context | Pair |
 |---|---:|---:|---|---|
@@ -162,17 +176,18 @@ The 256-color cube has much less hue resolution. It has no close light earth ton
 6. **06:** warm the grays to the page's hue and space the surfaces evenly. Accents darken slightly.
 7. **07:** soften Visual selection into a brown block, or a gold tint without inverse.
 8. **08:** follow the current dark theme: add `dark_yellow` and `dim_red`, its new plugin, diff and strikethrough groups, and shared transparency. Existing light colors are unchanged.
+9. **09:** add opt-in syntax backgrounds for strings, constants and comments. Existing light colors are unchanged.
 
 Canonical input hashes are recorded in every iteration. The light theme does not modify `palette.json` or `colors/srcery.vim`. Iteration 08 uses them as of `3784e21` and `f168b11`. The original input commits are `1176afc74f23dc4ff7c4f3bb116ea327b006f4bb` and `ae584b8320c6e74bd37ca908e45026163c086628`. The generator snapshots the theme and test palette; neither is a second canonical source.
 
 For a subsequent iteration from adjacent checkouts:
 
 ```sh
-python3 srcery-palette/tools/generate-light.py --iteration 09 --fix-ui --fix-cterm --canonical-ui --selection-underline --separated --warm-grays --soft-selection
+python3 srcery-palette/tools/generate-light.py --iteration 10 --fix-ui --fix-cterm --canonical-ui --selection-underline --separated --warm-grays --soft-selection --syntax-backgrounds
 python3 srcery-palette/tools/test-light.py
 python3 srcery-vim/tests/run-light.py
-python3 srcery-palette/tools/compare-light.py --iteration 09
-python3 srcery-palette/tools/render-light-report.py srcery-palette/light/iterations/09
+python3 srcery-palette/tools/compare-light.py --iteration 10
+python3 srcery-palette/tools/render-light-report.py srcery-palette/light/iterations/10
 python3 srcery-palette/tools/render-light-comparison.py srcery-palette/light/comparison
 python3 srcery-palette/tools/capture-native-ui.py
 ```
@@ -181,7 +196,7 @@ Generation and contrast checks use standard-library Python plus Vim and Neovim. 
 
 ## Validation and visual review
 
-Both headless editors load the theme, check GUI/cterm mappings, switch dark/light/dark, exercise options and color overrides, verify terminal exports and parse Python, Rust, TypeScript and Markdown fixtures. The seven Python tests pass for reference WCAG calculations, deterministic generation, gray warmth, complete color coverage, selection contrast, shared options and the recorded audit/hue constraints. Vint passes the generated theme and Vim test scripts. Browser rendering checks specimen counts and the interactive surface selector. Native popup capture asserts the actual RGB fills, text and underline.
+Both headless editors load the theme, check GUI/cterm mappings, switch dark/light/dark, exercise options and color overrides, verify terminal exports and parse Python, Rust, TypeScript and Markdown fixtures. The eight Python tests pass for reference WCAG calculations, deterministic generation, gray warmth, complete color coverage, selection contrast, syntax backgrounds, shared options and the recorded audit/hue constraints. Vint passes the generated theme and Vim test scripts. Browser rendering checks specimen counts and the interactive surface selector. Native popup capture asserts the actual RGB fills, text and underline.
 
 The regenerated comparison images, iteration report and native popup/Error capture were visually inspected for iteration 08. This is an implementation visual review, not an assertion of final approval. The linked PRs remain drafts for appearance review.
 

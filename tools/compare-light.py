@@ -23,6 +23,7 @@ def attributes(group, groups, foreground=None, overlay=None):
     if overlay is not None:
         group['guibg'] = overlay['guibg']
         group['guireverse'] = overlay['guireverse']
+        group['guifg'] = overlay['guifg'] or group['guifg']
     fg, bg = light.effective(group, groups)
     style = f'color:{fg};background:{bg};'
     if group['guibold']:
@@ -46,13 +47,15 @@ def specimen(data, index):
     return f'<section style="color:{normal_fg};background:{normal_bg}"><h3>{sample["name"]}</h3><pre>' + '\n'.join(rows) + '</pre></section>'
 
 
-def ui_specimen(data):
-    groups = data['groups']
+def ui_specimen(data, tint):
+    groups = {**data['groups']}
+    # The captures use the default, inverse on; show the other setting next to it.
+    groups['Visual, no inverse'] = {**groups['Visual'], 'guifg': '', 'guibg': tint, 'guireverse': ''}
     fg, bg = light.effective(groups['Normal'], groups)
     rows = []
     tokens = [('Keyword', 'const '), ('Identifier', 'color'), ('Operator', ' = '),
               ('String', '"parchment"'), ('Delimiter', '; '), ('Comment', '// Srcery')]
-    for name in ('Normal', 'CursorLine', 'Pmenu', 'PmenuSel', 'Visual', 'CurSearch',
+    for name in ('Normal', 'CursorLine', 'Pmenu', 'PmenuSel', 'Visual', 'Visual, no inverse', 'CurSearch',
                  'DiffAdd', 'DiffDelete', 'DiffChange', 'DiffText'):
         overlay = groups[name]
         spans = []
@@ -76,6 +79,7 @@ def ui_specimen(data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--iteration', default=json.loads((ROOT / 'light/latest.json').read_text())['iteration'])
+    parser.add_argument('--previous', default='05', help='Iteration to show beside the current one')
     parser.add_argument('--vim-root', type=Path, default=ROOT.parent / 'srcery-vim')
     parser.add_argument('--output', type=Path, default=ROOT / 'light/comparison')
     args = parser.parse_args()
@@ -118,13 +122,13 @@ def main():
         'light_iteration': args.iteration, 'method': 'headless editor syntax IDs, identical source fixtures',
         'tree_sitter_parser': False, 'visual_review': 'pending'})
     content = '''<!doctype html><html lang="en"><meta charset="utf-8"><title>Srcery dark and light comparison</title>
-<style>*{box-sizing:border-box}body{margin:0;padding:28px;background:#e9e5dd;color:#121110;font:16px/1.5 system-ui}h1{margin:0;font-size:34px}h2{margin:28px 0 12px}.labels,.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}.labels{font-size:20px;font-weight:bold;padding:10px 0}.pair{margin-bottom:16px}section{padding:18px;min-width:0}h3{margin:0 0 16px;font:17px system-ui}pre,code{font:14px/1.55 monospace}pre{white-space:pre;margin:0;overflow:auto}.ui-row{margin:8px 0;display:grid;grid-template-columns:115px 1fr;gap:10px}.ui-row b{font:13px monospace}code{padding:4px}table{border-collapse:collapse;width:100%;font:13px monospace}th,td{text-align:left;padding:8px;border-bottom:1px solid #aaa}.chips{display:flex;gap:8px}.chip{padding:8px 12px}.palettepair{display:grid;grid-template-columns:1fr 1fr;gap:16px}.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:18px}.swatch{padding:10px;min-height:54px}.swatch small{display:block;font:12px monospace}@media(max-width:1000px){.pair,.labels,.palettepair{grid-template-columns:1fr}}
+<style>*{box-sizing:border-box}body{margin:0;padding:28px;background:#e9e5dd;color:#121110;font:16px/1.5 system-ui}h1{margin:0;font-size:34px}h2{margin:28px 0 12px}.labels,.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}.labels{font-size:20px;font-weight:bold;padding:10px 0}.pair{margin-bottom:16px}section{padding:18px;min-width:0}h3{margin:0 0 16px;font:17px system-ui}pre,code{font:14px/1.55 "DejaVu Sans Mono",Menlo,monospace}pre{white-space:pre;margin:0;overflow:auto}.ui-row{margin:8px 0;display:grid;grid-template-columns:160px 1fr;gap:10px}.ui-row b{font:13px "DejaVu Sans Mono",Menlo,monospace}code{padding:4px}table{border-collapse:collapse;width:100%;font:13px "DejaVu Sans Mono",Menlo,monospace}th,td{text-align:left;padding:8px;border-bottom:1px solid #aaa}.chips{display:flex;gap:8px}.chip{padding:8px 12px}.palettepair{display:grid;grid-template-columns:1fr 1fr;gap:16px}.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:18px}.swatch{padding:10px;min-height:54px}.swatch small{display:block;font:12px "DejaVu Sans Mono",Menlo,monospace}@media(max-width:1000px){.pair,.labels,.palettepair{grid-template-columns:1fr}}
 </style><h1>Srcery dark → Srcery Light</h1><p>Same source, font, syntax engine and group relationships. Left: unchanged srcery.vim. Right: light iteration ''' + args.iteration + '''. These are HTML specimens rendered from actual Vim syntax IDs, not editor screenshots.</p>
 <div class="labels"><div>Current dark · #121110</div><div>Proposed light · #FCE8C3</div></div>'''
     content += '<p>PmenuSel below is a completion row using its resolved pair, not inherited syntax colors. The optional native-popup.png captures Neovim\'s actual built-in popup grid.</p>'
     for index in range(4):
         content += f'<div class="pair syntax-{index}">' + specimen(dark, index) + specimen(current, index) + '</div>'
-    content += '<h2>Inherited foregrounds, selections, search and diff backgrounds</h2><div class="pair ui-pair">' + ui_specimen(dark) + ui_specimen(current) + '</div>'
+    content += '<h2>Inherited foregrounds, selections, search and diff backgrounds</h2><div class="pair ui-pair">' + ui_specimen(dark, canonical['gray3']['hex']) + ui_specimen(current, palette['selection_tint']['hex']) + '</div>'
     content += '<h2>Canonical hue families on their own backgrounds</h2><div class="palettepair">'
     accents = ('red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'orange', 'bright_orange',
                'bright_red', 'bright_green', 'bright_yellow', 'bright_blue', 'bright_magenta',
@@ -142,15 +146,16 @@ def main():
                          row['light_fg'], f"{row['light_contrast']:.2f}")) + '</tr>'
     content += '</table></html>'
     (output / 'comparison.html').write_text(content)
-    previous_path = ROOT / 'light/iterations/04/palette.json'
+    previous_path = ROOT / 'light/iterations' / args.previous / 'palette.json'
     if previous_path.exists():
         previous = json.loads(previous_path.read_text())
-        revision = '<!doctype html><meta charset="utf-8"><style>body{font:16px system-ui;background:#e9e5dd;padding:24px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid{background:#FCE8C3;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:20px}.chip{height:55px;margin-bottom:8px}small{display:block;font:12px monospace}</style><h1>Light revision: same #FCE8C3 background</h1><div class="pair">'
-        for source, label in ((previous, 'Previous light · 04'), (palette, 'Revised light · ' + args.iteration)):
-            revision += '<section><h2>' + label + '</h2><div class="grid">'
-            for name in accents:
+        revision = '<!doctype html><meta charset="utf-8"><style>body{font:16px system-ui;background:#e9e5dd;padding:24px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid{background:#FCE8C3;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:20px}.chip{height:55px;margin-bottom:8px}small{display:block;font:12px "DejaVu Sans Mono",Menlo,monospace}</style><h1>Light revision: same #FCE8C3 background</h1><div class="pair">'
+        for source, title in ((previous, 'Previous light · ' + args.previous), (palette, 'Revised light · ' + args.iteration)):
+            revision += '<section><h2>' + title + '</h2><div class="grid">'
+            for name in accents + tuple(f'gray{i}' for i in range(1, 7)):
                 value = source[name]['hex']
-                revision += f'<div style="color:{value}"><div class="chip" style="background:{value}"></div>{name}<small>{value}</small></div>'
+                label = '#121110' if name in light.WARM_GRAYS else value
+                revision += f'<div style="color:{label}"><div class="chip" style="background:{value}"></div>{name}<small>{value}</small></div>'
             revision += '</div></section>'
         (output / 'revision.html').write_text(revision + '</div>')
     md = ['# Dark/light comparison', '', 'Left: current `srcery.vim`; right: light iteration ' + args.iteration + '.', '',

@@ -118,9 +118,9 @@ def capture(theme, vim_root):
         selector.close()
 
 
-def render(data, label):
-    font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf', 17)
-    header_font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 18)
+def render(data, label, font_path, header_font_path):
+    font = ImageFont.truetype(font_path, 17)
+    header_font = ImageFont.truetype(header_font_path, 18)
     width, height = 11, 24
     grid = data['grid']
     canvas = Image.new('RGB', (len(grid[0]) * width + 24, len(grid) * height + 62), '#e9e5dd')
@@ -145,6 +145,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--vim-root', type=Path, default=ROOT.parent / 'srcery-vim')
     parser.add_argument('--output', type=Path, default=ROOT / 'light/comparison')
+    parser.add_argument('--font', default='/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf')
+    parser.add_argument('--header-font', default='/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     pictures = []
@@ -164,7 +166,7 @@ def main():
             assert actual_colors(selected[0]) == (0x121110, 0x98BC37)
             assert data['attributes'][selected[0][1]].get('underline')
         (args.output / f'native-{theme}.json').write_text(json.dumps(data, indent=2) + '\n')
-        pictures.append(render(data, label))
+        pictures.append(render(data, label, args.font, args.header_font))
     combined = Image.new('RGB', (pictures[0].width + pictures[1].width + 16,
                                  max(p.height for p in pictures)), '#e9e5dd')
     combined.paste(pictures[0], (0, 0))

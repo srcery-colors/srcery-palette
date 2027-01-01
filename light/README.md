@@ -17,9 +17,9 @@ These additions do not change the package's existing dark exports.
 - [Iteration 02](iterations/02/report.html): retain all RGB colors, apply seven
   necessary foreground corrections, and select xterm approximations meeting
   the target. No audited GUI or fixed 256-color pair is below its target.
-- [Current palette image](iterations/05/palette.png),
-  [syntax specimens](iterations/05/syntax.png), and
-  [UI specimens](iterations/05/ui.png).
+- [Current palette image](iterations/08/palette.png),
+  [syntax specimens](iterations/08/syntax.png), and
+  [UI specimens](iterations/08/ui.png).
 - [Iteration 03](iterations/03/report.html): retain the thirty RGB entries and add
   exact canonical error-red and popup-green surface roles, with explicit dark text.
   Its original text audit passes, but a subsequent selection-state check finds
@@ -32,8 +32,7 @@ These additions do not change the package's existing dark exports.
   the overview to large solid swatches. All audited pairs pass.
 - [Iteration 06](iterations/06/report.html): warm the gray surfaces to the page's
   hue and space them evenly, and brown the foreground grays. Accents darken slightly
-  to keep their contrast on the deeper surfaces. All audited pairs pass. The
-  analysis, images and comparisons linked here still show iteration 05.
+  to keep their contrast on the deeper surfaces. All audited pairs pass.
 - [Iteration 07](iterations/07/report.html): soften Visual selection. With inverse off
   it is a gold tint that keeps syntax colors; with inverse on it is a brown block with
   parchment text, instead of inverting each syntax color. All audited pairs pass.

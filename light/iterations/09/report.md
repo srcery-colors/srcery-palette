@@ -1,6 +1,6 @@
 # Srcery Light — iteration 09
 
-Review-only candidate. No commits. Syntax families and links are preserved. Dedicated canonical UI surfaces separate Error/PmenuSel backgrounds from contrast-adjusted syntax foregrounds. PmenuSel uses an explicit pair; other inverse attributes are retained.
+Review-only candidate. Syntax families and links are preserved. Dedicated canonical UI surfaces separate Error/PmenuSel backgrounds from contrast-adjusted syntax foregrounds. PmenuSel uses an explicit pair; other inverse attributes are retained.
 
 Background: `#FCE8C3`. Text target: 4.5:1 (WCAG AA); indicators/decorations: 3:1.
 

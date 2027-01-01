@@ -501,7 +501,7 @@ def reports(output, canonical, palette, data, audit_result, metadata):
                         'separate Error/PmenuSel backgrounds from contrast-adjusted syntax foregrounds. '
                         'PmenuSel uses an explicit pair; other inverse attributes are retained.')
     md = ['# Srcery Light — iteration ' + metadata['iteration'], '',
-          'Review-only candidate. No commits. ' + mapping_note, '',
+          'Review-only candidate. ' + mapping_note, '',
           f"Background: `#FCE8C3`. Text target: {audit_result['targets']['text']}:1 (WCAG AA); indicators/decorations: 3:1.", '',
           'Accent hue and saturation are derived from canonical RGB, varying HSL lightness only. '
           'Strong variants use a darker contrast target. Warm neutrals and diff surfaces are role adaptations. '
@@ -601,7 +601,7 @@ def reports(output, canonical, palette, data, audit_result, metadata):
     content = '''<!doctype html><html lang="en"><meta charset="utf-8"><title>Srcery Light palette review</title>
 <style>*{box-sizing:border-box}body{margin:0;padding:36px;background:#FCE8C3;color:#121110;font:16px/1.5 system-ui}h1{font-size:40px;margin:0}h2{margin-top:32px}p{max-width:1000px}code,pre{font-family:monospace}code,small{display:block}small{font-size:12px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}article{border:1px solid #917E6B;padding:14px;min-width:0}.swatches{display:flex;height:44px;margin-bottom:8px}.swatches i{width:50%}article p{margin:12px 0;font:18px monospace}.samples{display:grid;grid-template-columns:1fr 1fr;gap:18px}.sample{border:1px solid #917E6B;padding:16px;overflow:auto}pre{font-size:14px;line-height:1.55}.ui-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ui{padding:12px;font:14px monospace}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:8px;border-bottom:1px solid #917E6B}button,select{font:inherit;padding:6px;margin-right:10px}.failures{overflow:auto}@media(max-width:850px){.grid,.samples{grid-template-columns:1fr 1fr}.ui-grid{grid-template-columns:1fr}}
 </style><h1>Srcery Light</h1>'''
-    content += f'<p>Iteration {metadata["iteration"]} · background #FCE8C3 · visual review pending · no commits</p>'
+    content += f'<p>Iteration {metadata["iteration"]} · background #FCE8C3 · visual review pending</p>'
     content += '<p>Canonical swatch on the left, light candidate on the right. Hue and saturation stay fixed for accents; lightness changes for contrast. Text ≥ 4.5:1; non-text indicators ≥ 3:1.</p>'
     content += '<label>Swatch text background: <select id="surface">' + ''.join(
         f'<option value="{palette[n]["hex"]}">{n} · {palette[n]["hex"]}</option>' for n in TEXT_BACKGROUNDS) + '</select></label>'

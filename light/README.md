@@ -116,15 +116,14 @@ overrides require a fresh contrast audit.
 
 ## Reproduce an iteration
 
-In this workspace, activate the existing toolchain first:
+From the root of this repository, with a `srcery-vim` checkout beside it:
 
 ```sh
-source /workspace/.srcery-setup/env.sh
-python3 /workspace/srcery-palette/tools/generate-light.py --iteration 10 --fix-ui --fix-cterm --canonical-ui --selection-underline --separated --warm-grays --soft-selection --syntax-backgrounds
-vint --stat /workspace/srcery-vim/colors/srcery-light.vim /workspace/srcery-vim/tests/light.vim
-python3 /workspace/srcery-palette/tools/render-light-report.py /workspace/srcery-palette/light/iterations/10
-python3 /workspace/srcery-palette/tools/compare-light.py --iteration 10
-python3 /workspace/srcery-palette/tools/render-light-comparison.py /workspace/srcery-palette/light/comparison
+python3 tools/generate-light.py --iteration 10 --fix-ui --fix-cterm --canonical-ui --selection-underline --separated --warm-grays --soft-selection --syntax-backgrounds
+vint --stat ../srcery-vim/colors/srcery-light.vim ../srcery-vim/tests/light.vim
+python3 tools/render-light-report.py light/iterations/10
+python3 tools/compare-light.py --iteration 10
+python3 tools/render-light-comparison.py light/comparison
 ```
 
 The generator requires Python 3, Vim and Neovim. It first generates the palette
@@ -135,9 +134,9 @@ Use a new iteration name every time; existing snapshots are never overwritten.
 
 The optional PNG renderers require Playwright and Chromium. Native UI capture
 requires msgpack and Pillow. Use a Python environment containing these optional
-packages; the workspace editor toolchain Python does not include all of them. Local Chromium needs sandbox socket permission here, even though
-the report contains no remote assets. The HTML and all contrast checks are
-generated without a browser or network access.
+packages. The defaults are Linux paths; elsewhere, pass `--chromium` to the renderers, and
+`--font` and `--header-font` to `capture-native-ui.py`. The HTML and all contrast
+checks are generated without a browser or network access.
 
 Validation covers direct palette mappings, diagnostic and language links,
 dark/light switching, emphasis options, an RGB override, float backgrounds,
@@ -147,6 +146,6 @@ For self-contained tests, run `python3 tools/test-light.py` in this repository
 and `python3 tests/run-light.py` in srcery-vim. The latter needs no sibling
 checkout and is included in the Vim CI workflow.
 
-Review the palette, syntax and UI artifacts before any commit. Further visual
+Review the palette, syntax and UI artifacts of a new iteration before committing it. Further visual
 adjustments should repeat the full generation, contrast, editor validation,
 and reporting cycle.
